@@ -1,0 +1,24 @@
+# Personal and signing config: never commit
+Local.xcconfig
+*.mobileprovision
+*.p12
+
+# Xcode
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+build/
+*.xcresult
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+
+# Sensor logs and calibration exports (contain location data)
+*.evictlog
+logs/
+
+# macOS
+.DS_Store
