@@ -1,36 +1,38 @@
 # Status
 
-Last updated: 2026-12-19
+Last updated: 2026-12-23
 
 ## Where things are
 
-- Concept agreed with the user. Docs written. No code.
-- Waiting for the user's go-ahead to start building.
-- Nothing is set up yet: no Swift toolchain on the devbox, no SSH to the Mac, no Xcode project.
+- Core logic (`EvictCore`) is written and tested on the devbox.
+- The probe app is written. It has never run on a phone.
+- CI runs the core tests and compiles the probe app on every PR.
+- **Next step:** SSH to the Mac, then install the probe on the phone and have the user follow [probe.md](probe.md). Record the answers in `architecture.md` before building the app.
+
+Set up on the devbox: Swift 6.4.4 in `~/.local/share/swift/6.4.4` (signature verified). Not set up: SSH to the Mac, signing, installing on the phone.
 
 ## Build plan
 
 ### Phase 0: setup
 
-- Install a Swift toolchain on the devbox.
-- SSH from devbox to the Mac (see requirements below).
-- On the Mac: Xcode that supports iOS 27, signed in with the user's Apple account; XcodeGen via Homebrew.
-- Skeleton: `project.yml`, empty app target, `EvictCore` package, `.gitignore`d `Local.xcconfig`, a build script.
-- Confirm an empty app installs and launches on the phone.
+- [x] Swift toolchain on the devbox
+- [x] Project skeleton, build scripts, CI
+- [ ] SSH from devbox to the Mac (see requirements below)
+- [ ] On the Mac: Xcode 27 signed in with the user's Apple account; XcodeGen via Homebrew
+- [ ] `Local.xcconfig` with the team ID; an install script
+- [ ] The app installs and launches on the phone
 
 ### Phase 1: probe build (throwaway)
 
-One screen that:
-
-- schedules a test alarm, a chain of alarms, and test notifications;
-- logs barometer, GPS, pedometer and network path to a file during a background session;
-- exports the log.
-
-The user then does one walk from the flat to the street and bus stop, and tries force-quitting. This answers the unverified list in `architecture.md`. Record the answers there and adjust the design before Phase 2.
+- [x] Probe app and log replay tool
+- [ ] The user runs the tests in `probe.md`
+- [ ] Answers recorded, design adjusted
 
 ### Phase 2: core framework
 
-`EvictCore`: plan and lock rules, session state machine, director and timeline, layer protocol, exit-evidence logic, history models. Fully tested on the devbox.
+- [x] Plan and lock rules, session, director, layer interface, exit detection, history
+- [ ] Emergency exit rules (waiting for the product decision)
+- [ ] Detector thresholds and alarm budget from probe results
 
 ### Phase 3: MVP app
 

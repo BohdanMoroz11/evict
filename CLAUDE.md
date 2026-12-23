@@ -17,8 +17,8 @@ Read these before working, in this order:
 
 ## Hard constraints
 
-- **Free Apple account.** No paid Developer Program. Installs expire after 7 days; Family Controls (app blocking) is unavailable. Don't design MVP features that need paid capabilities.
-- **Device:** iPhone 14, iOS 27. Minimum deployment target iOS 26 (AlarmKit).
+- **Free Apple account.** No paid Developer Program. Installs expire after 7 days; Family Controls (app blocking) and Time Sensitive Notifications are unavailable. Don't design MVP features that need paid capabilities.
+- **Device:** iPhone 14, iOS 27. Minimum deployment target iOS 26.1 (AlarmKit).
 - **Public repo.** Never commit home coordinates, addresses, floor numbers, Apple team IDs, bundle ID prefixes tied to the user, or secrets. Location config lives on the device only; signing config lives in a git-ignored `Local.xcconfig`.
 - **No backend, no accounts, no analytics.** Everything stays on the phone.
 
@@ -33,4 +33,9 @@ Read these before working, in this order:
 
 ## Commands
 
-None yet. Add build, test and install commands here when they exist.
+- `scripts/swift test`: run the `EvictCore` tests (devbox or Mac).
+- `scripts/swift run evict-replay <file.evictlog>`: replay a recorded walk through the exit detector.
+- `scripts/build-app [target]`: generate the Xcode project and compile without signing (macOS only; CI runs it on every PR).
+- `scripts/make-probe-sound.py`: regenerate the probe's alarm sound.
+
+The Xcode project is generated from `project.yml` and git-ignored. Edit `project.yml`, never the project.

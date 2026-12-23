@@ -4,7 +4,7 @@ An iPhone alarm that does not stop until you are outside.
 
 Evict is a personal commitment device. You set tomorrow's wake time and "out by" deadline the evening before. In the morning it wakes you, counts you down, and then escalates until the phone can tell you have left the building. The aim is to make staying in cost more than going out.
 
-**Status:** concept settled, nothing built yet. See [docs/status.md](docs/status.md).
+**Status:** core logic and a test build exist; the app itself is not built yet. See [docs/status.md](docs/status.md).
 
 ## How it works
 
