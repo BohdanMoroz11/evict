@@ -36,6 +36,7 @@ Read these before working, in this order:
 - `scripts/swift test`: run the `EvictCore` tests (devbox or Mac).
 - `scripts/swift run evict-replay <file.evictlog>`: replay a recorded walk through the exit detector.
 - `scripts/build-app [target]`: generate the Xcode project and compile without signing (macOS only; CI runs it on every PR).
+- `scripts/install-app [target]`: build, sign and install on the paired iPhone (Mac only, needs `Local.xcconfig`; never run yet).
 - `scripts/make-probe-sound.py`: regenerate the probe's alarm sound.
 
 The Xcode project is generated from `project.yml` and git-ignored. Edit `project.yml`, never the project.

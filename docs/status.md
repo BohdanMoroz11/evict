@@ -19,7 +19,8 @@ Set up on the devbox: Swift 6.4.4 in `~/.local/share/swift/6.4.4` (signature ver
 - [x] Project skeleton, build scripts, CI
 - [ ] SSH from devbox to the Mac (see requirements below)
 - [ ] On the Mac: Xcode 27 signed in with the user's Apple account; XcodeGen via Homebrew
-- [ ] `Local.xcconfig` with the team ID; an install script
+- [x] Install script (`scripts/install-app`, written on Linux, never run)
+- [ ] `Local.xcconfig` with the team ID
 - [ ] The app installs and launches on the phone
 
 ### Phase 1: probe build (throwaway)
