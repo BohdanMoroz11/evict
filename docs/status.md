@@ -1,15 +1,19 @@
 # Status
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 ## Where things are
 
 - Core logic (`EvictCore`) is written and tested on the devbox.
-- The probe app is written. It has never run on a phone.
+- The probe app is written and compiles on the user's Mac over SSH. It has never run on a phone.
 - CI runs the core tests and compiles the probe app on every PR.
-- **Next step:** SSH to the Mac, then install the probe on the phone and have the user follow [probe.md](probe.md). Record the answers in `architecture.md` before building the app.
+- **Next step:** the user connects the iPhone to the Mac; install the probe and have them follow [probe.md](probe.md). Record the answers in `architecture.md` before building the app.
 
-Set up on the devbox: Swift 6.4.4 in `~/.local/share/swift/6.4.4` (signature verified). Not set up: SSH to the Mac, signing, installing on the phone.
+Set up on the devbox: Swift 6.4.4 in `~/.local/share/swift/6.4.4` (signature verified).
+
+The Mac: reached over Tailscale with the devbox key `~/.ssh/evict_mac`, as the user's own macOS account (host and user are not written here because the repo is public; ask the user or look at `tailscale status`). Xcode 27.2, Homebrew and XcodeGen are installed, and the repo is cloned in `~/projects/evict`. Non-interactive SSH shells need `export PATH=/opt/homebrew/bin:$PATH`.
+
+**Signing fails over SSH** (`errSecInternalComponent`): the login keychain is locked for remote sessions. Compile over SSH; signed installs have to be started by the user in Terminal on the Mac with `scripts/install-app`. Never ask for their keychain password.
 
 ## Build plan
 
@@ -17,8 +21,9 @@ Set up on the devbox: Swift 6.4.4 in `~/.local/share/swift/6.4.4` (signature ver
 
 - [x] Swift toolchain on the devbox
 - [x] Project skeleton, build scripts, CI
-- [ ] SSH from devbox to the Mac (see requirements below)
-- [ ] On the Mac: Xcode 27 signed in with the user's Apple account; XcodeGen via Homebrew
+- [x] SSH from devbox to the Mac
+- [x] On the Mac: Xcode 27, a signing certificate, XcodeGen via Homebrew
+- [ ] iPhone paired with the Mac
 - [x] Install script (`scripts/install-app`, written on Linux, never run)
 - [ ] `Local.xcconfig` with the team ID
 - [ ] The app installs and launches on the phone
