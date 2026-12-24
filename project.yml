@@ -1,0 +1,46 @@
+# Source of the Xcode project. Generate with `scripts/build-app` or `xcodegen`.
+name: Evict
+options:
+  deploymentTarget:
+    iOS: "26.1"
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+packages:
+  EvictCore:
+    path: EvictCore
+targets:
+  EvictProbe:
+    type: application
+    platform: iOS
+    sources: [Probe]
+    dependencies:
+      - package: EvictCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(EVICT_BUNDLE_PREFIX).probe
+    info:
+      path: Generated/Probe-Info.plist
+      properties:
+        CFBundleDisplayName: Evict Probe
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIBackgroundModes: [location]
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSAlarmKitUsageDescription: Fires the test alarms.
+        NSLocationWhenInUseUsageDescription: Records how far you are from home during a test walk.
+        NSMotionUsageDescription: Records height changes and steps during a test walk.
+schemes:
+  EvictProbe:
+    build:
+      targets:
+        EvictProbe: all
