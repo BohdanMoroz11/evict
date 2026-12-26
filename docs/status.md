@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-24
+Last updated: 2026-12-26
 
 ## Where things are
 
@@ -25,7 +25,7 @@ The Mac: reached over Tailscale with the devbox key `~/.ssh/evict_mac`, as the u
 - [x] On the Mac: Xcode 27, a signing certificate, XcodeGen via Homebrew
 - [ ] iPhone paired with the Mac
 - [x] Install script (`scripts/install-app`, written on Linux, never run)
-- [ ] `Local.xcconfig` with the team ID
+- [x] `Local.xcconfig` on the Mac (bundle prefix and team ID)
 - [ ] The app installs and launches on the phone
 
 ### Phase 1: probe build (throwaway)

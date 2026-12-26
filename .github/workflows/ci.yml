@@ -18,14 +18,10 @@ jobs:
       - uses: actions/checkout@v5
       - run: scripts/swift test
   app:
-    name: App compiles (${{ matrix.runner }})
-    # xcode-27 matches the phone's iOS but can queue for a long time; macos-26
-    # (Xcode 26) usually answers first.
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-26, xcode-27]
-    runs-on: ${{ matrix.runner }}
+    name: App compiles (Xcode 27)
+    # GitHub sometimes has no free Mac and fails the job after 15 minutes with "not
+    # acquired by Runner". That is not a code problem: rerun it.
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5

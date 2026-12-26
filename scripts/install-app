@@ -14,18 +14,20 @@ xcrun devicectl list devices --json-output "$list" >/dev/null
 device="${EVICT_DEVICE:-$(python3 - "$list" <<'PY'
 import json, sys
 devices = json.load(open(sys.argv[1]))["result"]["devices"]
-phones = [d["identifier"] for d in devices
-          if d.get("hardwareProperties", {}).get("deviceType") == "iPhone"]
+hardware = [d.get("hardwareProperties", {}) for d in devices]
+# Simulators are listed too.
+phones = [h["udid"] for h in hardware
+          if h.get("deviceType") == "iPhone" and h.get("reality") == "physical"]
 if len(phones) != 1:
-    sys.exit(f"Expected one paired iPhone, found {len(phones)}. Set EVICT_DEVICE to its identifier.")
+    sys.exit(f"Expected one paired iPhone, found {len(phones)}. Set EVICT_DEVICE to its UDID.")
 print(phones[0])
 PY
 )}"
 
 xcodegen generate --quiet
 xcodebuild -project Evict.xcodeproj -scheme "$target" -configuration Debug \
-  -destination 'generic/platform=iOS' -derivedDataPath build \
-  -allowProvisioningUpdates -quiet build
+  -destination "platform=iOS,id=$device" -derivedDataPath build \
+  -allowProvisioningUpdates -allowProvisioningDeviceRegistration -quiet build
 xcrun devicectl device install app --device "$device" \
   "build/Build/Products/Debug-iphoneos/$target.app"
 echo "Installed $target"
