@@ -63,13 +63,15 @@ Verified on the user's phone (iPhone 14, iOS 27.3.1, free account, 2026-12-26):
 
 - AlarmKit can be authorized, and alarms ring. Both alarm buttons run the app's code.
 - 300 alarms can be scheduled at once without an error.
+- A chain of 8 alarms a minute apart all rang after the app was force-quit. Pressing Stop on the first one relaunched the killed app in the background and ran its code.
+- A custom alarm sound is named with its extension (`siren.wav`). Without it iOS plays the default sound.
+- Under a Focus, ordinary notifications go silently to Notification Centre. Not yet tried with the app allowed in that Focus.
 
 Unverified, to settle with the probe build (`probe.md`):
 
-- How a chain of re-firing alarms behaves, also when one is left ringing.
+- What happens when an alarm is left ringing: whether the sound loops, and whether the next one takes over. In the chain test every alarm was stopped within seconds.
 - Whether stopping an alarm really lets the app start its sensors in the background.
-- How to name a custom alarm sound, and whether it loops.
-- Whether alarms still fire after the app is force-quit, and after the 7-day install expires.
+- Whether alarms still fire after the 7-day install expires.
 - How visible ordinary notifications are under a Focus once the app is allowed in it.
 - Whether a background location session keeps the app alive for a whole morning, and whether the barometer delivers updates in that state.
 - What the sensors actually report on the route from the flat to the street.
