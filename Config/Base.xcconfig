@@ -1,0 +1,4 @@
+// Safe defaults for the public repo. Real values go in Local.xcconfig (git-ignored).
+EVICT_BUNDLE_PREFIX = dev.example.evict
+DEVELOPMENT_TEAM =
+#include? "../Local.xcconfig"

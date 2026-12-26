@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Runs Swift for the EvictCore package. Uses `swift` from PATH, else the newest
+# toolchain unpacked under ~/.local/share/swift/<version>.
+set -euo pipefail
+cd "$(dirname "$0")/../EvictCore"
+if command -v swift >/dev/null; then exec swift "$@"; fi
+latest=$(ls -d "$HOME"/.local/share/swift/*/usr/bin/swift 2>/dev/null | sort -V | tail -1 || true)
+[ -n "$latest" ] || { echo "No Swift toolchain found. See docs/status.md." >&2; exit 1; }
+exec "$latest" "$@"

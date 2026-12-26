@@ -31,3 +31,17 @@ Newest at the bottom. Each entry: what was decided, and why. Product decisions c
 **D13. "Outside" is detected from combined evidence, calibrated on a real walk.** A distance threshold alone fails near the building, where the user may be standing at a bus stop a minute away. Height drop from the barometer is the primary signal and works for both elevator and stairs. Any real exit counts; no minimum time outside.
 
 **D14. Probe build before the framework.** Several platform behaviours the design depends on are unverified (see `architecture.md`). A throwaway logging build answers them before real code is written on top.
+
+## 2026-12-23: core and probe
+
+**D15. An untouched evening repeats the last planned morning; a skip does not repeat.** Forgetting to plan must not be a loophole. Assumed by the agent, offered to the user, not explicitly confirmed.
+
+**D16. The phase is computed from the clock, not stored.** The app may be dead when a phase changes.
+
+**D17. The director is deterministic, seeded by the date.** Re-arming mid-morning reproduces the same alarms and adds later ones, which is how a long escalation fits under the iOS limits.
+
+**D18. Alarms are the main weapon, notifications are support.** Time-sensitive notifications need a paid account, so a Focus can mute notifications. AlarmKit alarms ignore Focus.
+
+**D19. Losing Wi-Fi or walking is not enough evidence alone.** After a descent the detector needs either a confident GPS fix or both of those together. Otherwise fetching the mail would end the session.
+
+**D20. Location runs through `CLLocationManager` with automatic pausing off.** The newer live-updates API stops when the phone is still, and a phone lying in bed is exactly when the app must stay awake. Whether this holds is a probe question.

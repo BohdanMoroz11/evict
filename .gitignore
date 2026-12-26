@@ -22,3 +22,6 @@ logs/
 
 # macOS
 .DS_Store
+
+# Written by XcodeGen
+Generated/

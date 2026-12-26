@@ -30,7 +30,7 @@ A layer is one kind of pressure. Layers are independent modules; a director deci
 | Wake alarm | yes | AlarmKit |
 | Countdown and nudges | yes | Notifications, possibly a Live Activity |
 | Re-firing terror alarm | yes | AlarmKit; stopping one alarm only buys time until the next |
-| Nagging notifications | yes | Rotating copy |
+| Nagging notifications | yes | Rotating copy. A Focus mutes them unless the user allows the app in it |
 | App blocking | no | Needs a paid Apple account; first addition if the user gets one |
 
 Sound limit: annoying, not neighbour-disturbing. Phone speaker only. Unpleasantness comes from the character of the sound and its persistence, not from volume.
@@ -44,7 +44,8 @@ Layers map to the forms of rot. Sound attacks lying in music or silence. App blo
 Detection combines evidence:
 
 - **Height drop.** The barometer measures the descent from the flat to ground level. It works the same for the elevator and the stairs.
-- **Evidence of being past the lobby**, at least one of: a confident GPS fix some tens of metres from the building, the phone leaving Wi-Fi, a number of steps walked after the descent.
+- **Evidence of being past the lobby**, one of: a confident GPS fix some tens of metres from home, or a number of steps walked after the descent while off Wi-Fi. Wi-Fi alone proves nothing (it drops inside elevators), and neither do steps alone (they happen in the lobby).
+- **Far away.** A confident GPS fix well away from home counts by itself, in case the barometer fails.
 - **Manual "check now".** A button that takes a fresh reading, for when automatic detection lags.
 
 Thresholds come from a calibration walk recorded once on the real route, not from guesses. Each signal is a pluggable verifier so the mix can change after real-world testing.
