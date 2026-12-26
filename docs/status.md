@@ -4,16 +4,27 @@ Last updated: 2026-12-26
 
 ## Where things are
 
-- Core logic (`EvictCore`) is written and tested on the devbox.
-- The probe app is written and compiles on the user's Mac over SSH. It has never run on a phone.
-- CI runs the core tests and compiles the probe app on every PR.
-- **Next step:** the user connects the iPhone to the Mac; install the probe and have them follow [probe.md](probe.md). Record the answers in `architecture.md` before building the app.
+- **Evict, first version**: plan screen, wake alarm, guide and terror phases, exit detection, emergency exit, history, rehearsal. Compiles; launched in the simulator. Not yet run on the phone.
+- **Probe app** is on the user's phone. Results so far are in `architecture.md`.
+- **Next step:** the user installs Evict, finishes Setup, does a rehearsal in the evening, and uses it for the morning of 2026-12-27. Then pull the logs (below), check detection with `evict-replay`, and set thresholds from the real exit.
+- Assumed until the user says otherwise: the emergency exit design (D22), plain stop on the wake alarm, placeholder copy, carry-over (D15).
 
 Set up on the devbox: Swift 6.4.4 in `~/.local/share/swift/6.4.4` (signature verified).
 
 The Mac: reached over Tailscale with the devbox key `~/.ssh/evict_mac`, as the user's own macOS account (host and user are not written here because the repo is public; ask the user or look at `tailscale status`). Xcode 27.2, Homebrew and XcodeGen are installed, and the repo is cloned in `~/projects/evict`. Non-interactive SSH shells need `export PATH=/opt/homebrew/bin:$PATH`.
 
 **Signing fails over SSH** (`errSecInternalComponent`): the login keychain is locked for remote sessions. Compile over SSH; signed installs have to be started by the user in Terminal on the Mac with `scripts/install-app`. Never ask for their keychain password.
+
+**Reading logs from the phone** works over SSH while it is connected to the Mac:
+
+```
+xcrun devicectl device copy from --device <udid> --domain-type appDataContainer \
+  --domain-identifier <bundle id> --source Documents --destination <folder>
+```
+
+`scripts/find-iphone.py` finds the UDID; the bundle ID is the prefix in `Local.xcconfig` plus `.app` or `.probe`. Morning logs (`morning-*.evictlog`) hold distances from home, never coordinates. Do not commit them.
+
+**Simulator check:** launching with `EVICT_REHEARSE=1` starts a rehearsal, for when nobody can tap.
 
 ## Build plan
 
@@ -23,10 +34,10 @@ The Mac: reached over Tailscale with the devbox key `~/.ssh/evict_mac`, as the u
 - [x] Project skeleton, build scripts, CI
 - [x] SSH from devbox to the Mac
 - [x] On the Mac: Xcode 27, a signing certificate, XcodeGen via Homebrew
-- [ ] iPhone paired with the Mac
+- [x] iPhone paired with the Mac, Developer Mode on
 - [x] Install script (`scripts/install-app`, written on Linux, never run)
 - [x] `Local.xcconfig` on the Mac (bundle prefix and team ID)
-- [ ] The app installs and launches on the phone
+- [x] The probe installs and launches on the phone
 
 ### Phase 1: probe build (throwaway)
 
@@ -37,19 +48,16 @@ The Mac: reached over Tailscale with the devbox key `~/.ssh/evict_mac`, as the u
 ### Phase 2: core framework
 
 - [x] Plan and lock rules, session, director, layer interface, exit detection, history
-- [ ] Emergency exit rules (waiting for the product decision)
+- [x] Emergency exit rules, ledger (which morning is armed), rehearsal
 - [ ] Detector thresholds and alarm budget from probe results
 
 ### Phase 3: MVP app
 
-- Plan screen (wake time, deadline, skip tomorrow, midnight lock)
-- Wake alarm
-- Guide phase: countdown and nudges
-- Terror phase: re-firing alarm and nagging notifications with rotating content
-- Exit detection with calibration walk and "check now"
-- Emergency exit
-- History log
-- Expiry warning and weekly re-install script
+- [x] Everything listed under "Where things are"
+- [ ] Works on the phone for a real morning
+- [ ] Calibrated thresholds
+- [ ] Copy in the agreed tone
+- [ ] Weekly re-install made painless (the app warns a day before expiry; `scripts/install-app` renews)
 
 ### Phase 4: live with it
 

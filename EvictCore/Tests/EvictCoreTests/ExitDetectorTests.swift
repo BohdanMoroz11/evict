@@ -93,6 +93,26 @@ private struct Walk {
         #expect(walk.proof() == .farAway)
     }
 
+    @Test func preciseFixesHeldLongEnoughNeedNoDescent() {
+        var walk = Walk()
+        for _ in 0..<20 {
+            walk.add(.position(east: 60, north: 0, accuracy: 8))
+            walk.time += 1
+        }
+        #expect(walk.proof() == nil)
+        walk.add(.position(east: 60, north: 0, accuracy: 8))
+        #expect(walk.proof() == .heldPosition)
+    }
+
+    @Test func jumpingIndoorFixesAreNotHeld() {
+        var walk = Walk()
+        for i in 0..<120 {
+            walk.add(.position(east: i % 10 == 0 ? 15 : 60, north: 0, accuracy: 8))
+            walk.time += 1
+        }
+        #expect(walk.proof() == nil)
+    }
+
     @Test func invalidFixIsIgnored() {
         var walk = Walk()
         walk.add(.position(east: 5000, north: 0, accuracy: -1))

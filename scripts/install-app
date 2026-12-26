@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Builds, signs and installs an app target on the connected iPhone (macOS only).
 # Free-account installs expire after 7 days; run this again to renew.
-# Usage: scripts/install-app [target]   default: EvictProbe
+# Usage: scripts/install-app [target]   default: Evict
 # Needs Local.xcconfig (see Config/Local.example.xcconfig) and a paired iPhone.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-target="${1:-EvictProbe}"
+target="${1:-Evict}"
 [ -f Local.xcconfig ] || { echo "Local.xcconfig is missing. Copy Config/Local.example.xcconfig." >&2; exit 1; }
 
 list=$(mktemp)

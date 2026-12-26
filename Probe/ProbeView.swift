@@ -7,7 +7,7 @@ struct ProbeView: View {
     @State private var sound = ProbeSound.system
     @State private var status = "Ready"
     @State private var busy = false
-    @State private var files = ProbeLog.files()
+    @State private var files = SampleFile.all()
 
     var body: some View {
         NavigationStack {
@@ -29,9 +29,9 @@ struct ProbeView: View {
                     ForEach(files, id: \.self) { ShareLink($0.lastPathComponent, item: $0) }
                         .onDelete { offsets in
                             for i in offsets { try? FileManager.default.removeItem(at: files[i]) }
-                            files = ProbeLog.files()
+                            files = SampleFile.all()
                         }
-                    Button("Refresh") { files = ProbeLog.files() }
+                    Button("Refresh") { files = SampleFile.all() }
                 }
             }
             .navigationTitle("Evict Probe")
@@ -42,7 +42,7 @@ struct ProbeView: View {
         Section("2. Walk") {
             Button(recorder.isRecording ? "Stop recording" : "Start recording") {
                 if recorder.isRecording { recorder.stop() } else { recorder.start() }
-                files = ProbeLog.files()
+                files = SampleFile.all()
             }
             if recorder.isRecording {
                 LabeledContent("Height", value: metres(recorder.altitude))

@@ -1,6 +1,6 @@
 # Architecture
 
-`EvictCore`, the probe app and CI exist. The `Evict` app target does not yet.
+`EvictCore`, the `Evict` app, the probe app and CI exist.
 
 ## Stack
 
@@ -27,15 +27,19 @@ EvictCore/        Swift package, no Apple-only imports, tested on Linux (built)
   ExitDetector    combines sensor samples into "outside: yes/no"
   Calibration     thresholds from a recorded walk; log format
   History         log models
+  Ledger          all remembered state; decides which morning is armed; rehearsal
+  BailOut         emergency exit rules
   evict-replay    command-line tool that replays a recorded walk
 
 Probe/            throwaway app that tests platform behaviour (built, see probe.md)
 
-Evict/            iOS app target (not started)
-  UI              plan screen, session screen, emergency exit, history
-  Layers          AlarmKit and notification implementations of Layer
-  Sensors         barometer, GPS, pedometer, network path as verifiers
-  Storage         local persistence
+Shared/           SensorFeed (barometer, GPS, steps, Wi-Fi) and log files, used by both apps
+
+Evict/            iOS app target (built)
+  Engine          keeps iOS in step with the ledger; runs the sensors during a morning
+  Layers          AlarmKit and notification implementations of Layer, alarm button intents
+  Store           saved state in one JSON file; install expiry date
+  RootView        evening, morning and emergency exit screens
 
 (later)           widget extension for Live Activity; Screen Time extensions
 ```
@@ -55,10 +59,15 @@ Verified against Apple docs (2026-12-19 and 2026-12-23):
 - AlarmKit supports custom sounds, one-off and weekly schedules, and countdown timers. A widget extension is expected only if the app uses the countdown presentation.
 - **Free accounts** get only: App Groups, Background Modes, Data Protection, HealthKit, HomeKit, Inter-App Audio, Keychain Sharing, Maps, Wireless Accessory Configuration ([table](https://developer.apple.com/help/account/reference/supported-capabilities-ios/)). So no Family Controls (app blocking), no Time Sensitive Notifications, no Push, no Wi-Fi name access.
 
+Verified on the user's phone (iPhone 14, iOS 27.3.1, free account, 2026-12-26):
+
+- AlarmKit can be authorized, and alarms ring. Both alarm buttons run the app's code.
+- 300 alarms can be scheduled at once without an error.
+
 Unverified, to settle with the probe build (`probe.md`):
 
-- Whether AlarmKit works at all when signed with a free account.
-- How large the alarm limit is, and how a chain of re-firing alarms behaves.
+- How a chain of re-firing alarms behaves, also when one is left ringing.
+- Whether stopping an alarm really lets the app start its sensors in the background.
 - How to name a custom alarm sound, and whether it loops.
 - Whether alarms still fire after the app is force-quit, and after the 7-day install expires.
 - How visible ordinary notifications are under a Focus once the app is allowed in it.

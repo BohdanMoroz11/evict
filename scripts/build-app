@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Generates the Xcode project and compiles an app target without signing (macOS only).
-# Usage: scripts/build-app [target]   default: EvictProbe
+# Usage: scripts/build-app [target]   default: Evict
 set -euo pipefail
 cd "$(dirname "$0")/.."
-target="${1:-EvictProbe}"
+target="${1:-Evict}"
 xcodegen generate --quiet
 xcodebuild -project Evict.xcodeproj -scheme "$target" -configuration Debug \
   -destination 'generic/platform=iOS' -derivedDataPath build \

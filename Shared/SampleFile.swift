@@ -1,17 +1,17 @@
 import EvictCore
 import Foundation
 
-/// Log files in Documents, one JSON sample per line, readable by `evict-replay`.
-/// `events` collects launches and alarm presses; every walk gets a file of its own.
-enum ProbeLog {
+/// Sensor and event logs in Documents, one JSON sample per line, readable by
+/// `evict-replay`.
+enum SampleFile {
     static let folder = URL.documentsDirectory
     static let events = folder.appending(path: "events.evictlog")
 
-    static func newWalkFile() -> URL {
-        let stamp = Date.now.formatted(
-            .verbatim("\(year: .defaultDigits)\(month: .twoDigits)\(day: .twoDigits)-\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))\(minute: .twoDigits)\(second: .twoDigits)",
-                      timeZone: .current, calendar: .current))
-        return folder.appending(path: "walk-\(stamp).evictlog")
+    static func new(prefix: String) -> URL {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        return folder.appending(path: "\(prefix)-\(formatter.string(from: .now)).evictlog")
     }
 
     static func event(_ text: String) {
@@ -26,12 +26,12 @@ enum ProbeLog {
             _ = try? handle.seekToEnd()
             try? handle.write(contentsOf: data)
         } else {
-            // Readable while the phone is locked, or background logging would fail.
+            // Writable while the phone is locked, or background logging would fail.
             try? data.write(to: file, options: .noFileProtection)
         }
     }
 
-    static func files() -> [URL] {
+    static func all() -> [URL] {
         let all = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         return all.filter { $0.pathExtension == "evictlog" }
             .sorted { $0.lastPathComponent > $1.lastPathComponent }

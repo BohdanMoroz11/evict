@@ -45,3 +45,15 @@ Newest at the bottom. Each entry: what was decided, and why. Product decisions c
 **D19. Losing Wi-Fi or walking is not enough evidence alone.** After a descent the detector needs either a confident GPS fix or both of those together. Otherwise fetching the mail would end the session.
 
 **D20. Location runs through `CLLocationManager` with automatic pausing off.** The newer live-updates API stops when the phone is still, and a phone lying in bed is exactly when the app must stay awake. Whether this holds is a probe question.
+
+## 2026-12-26: first version of the app
+
+**D21. A run of precise GPS fixes proves an exit without a descent.** At least 40 m out for 20 seconds. It covers mornings when the app was opened too late to see the way down, including at the bus stop.
+
+**D22. Emergency exit: wait 2 minutes with the app open, then type a fixed sentence and a reason.** The agent proposed 5 minutes; the user has not answered. It is 2 for now because uncalibrated detection could leave the alarm screaming on the street. Raise it once detection is trusted.
+
+**D23. Everything is armed far ahead.** The whole morning (120 alarms) is registered when planned, and the next day's as soon as a morning ends, so no step depends on the app being opened again.
+
+**D24. A morning that was not armed before its wake time never starts.** Opening the app late must not spring an escalation on the user.
+
+**D25. Rehearsals run beside the real morning and are refused after midnight.** Otherwise a rehearsal would be a way to escape.
