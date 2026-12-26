@@ -11,18 +11,8 @@ target="${1:-EvictProbe}"
 list=$(mktemp)
 trap 'rm -f "$list"' EXIT
 xcrun devicectl list devices --json-output "$list" >/dev/null
-device="${EVICT_DEVICE:-$(python3 - "$list" <<'PY'
-import json, sys
-devices = json.load(open(sys.argv[1]))["result"]["devices"]
-hardware = [d.get("hardwareProperties", {}) for d in devices]
-# Simulators are listed too.
-phones = [h["udid"] for h in hardware
-          if h.get("deviceType") == "iPhone" and h.get("reality") == "physical"]
-if len(phones) != 1:
-    sys.exit(f"Expected one paired iPhone, found {len(phones)}. Set EVICT_DEVICE to its UDID.")
-print(phones[0])
-PY
-)}"
+device="${EVICT_DEVICE:-}"
+[ -n "$device" ] || device=$(python3 scripts/find-iphone.py "$list")
 
 xcodegen generate --quiet
 xcodebuild -project Evict.xcodeproj -scheme "$target" -configuration Debug \
