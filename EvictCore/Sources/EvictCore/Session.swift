@@ -18,6 +18,13 @@ public enum Phase: Equatable, Sendable {
     case ended(Outcome)
     /// The day finished without an exit or a bail-out.
     case lapsed
+
+    public var isOver: Bool {
+        switch self {
+        case .ended, .lapsed: true
+        case .armed, .guiding, .terror: false
+        }
+    }
 }
 
 public enum SessionError: Error, Equatable {
@@ -38,6 +45,15 @@ public struct Session: Codable, Equatable, Sendable {
         wakeAt = times.wake.date(on: day, calendar: calendar)
         deadline = times.deadline.date(on: day, calendar: calendar)
         dayEnd = day.adding(days: 1, calendar: calendar).start(in: calendar)
+    }
+
+    /// A whole morning squeezed into minutes: wakes after 1, deadline after 3, gives up
+    /// after 15.
+    public init(rehearsalAt now: Date, calendar: Calendar) {
+        day = LocalDay(containing: now, calendar: calendar)
+        wakeAt = now.addingTimeInterval(60)
+        deadline = now.addingTimeInterval(3 * 60)
+        dayEnd = now.addingTimeInterval(15 * 60)
     }
 
     public func phase(at now: Date) -> Phase {

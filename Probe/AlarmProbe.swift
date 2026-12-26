@@ -17,7 +17,7 @@ struct AlarmStoppedIntent: LiveActivityIntent {
     init(name: String) { self.name = name }
 
     func perform() async throws -> some IntentResult {
-        ProbeLog.event("stop pressed: \(name)")
+        SampleFile.event("stop pressed: \(name)")
         return .result()
     }
 }
@@ -34,7 +34,7 @@ struct AlarmOpenIntent: LiveActivityIntent {
     init(name: String) { self.name = name }
 
     func perform() async throws -> some IntentResult {
-        ProbeLog.event("open pressed: \(name)")
+        SampleFile.event("open pressed: \(name)")
         return .result()
     }
 }
@@ -112,7 +112,7 @@ enum AlarmProbe {
     static func pending() -> [Alarm] { (try? AlarmManager.shared.alarms) ?? [] }
 
     static func report(_ text: String) -> String {
-        ProbeLog.event(text)
+        SampleFile.event(text)
         return text
     }
 }

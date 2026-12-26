@@ -21,6 +21,18 @@ public struct ScheduledAction: Codable, Hashable, Sendable, Identifiable {
     public let sound: String?
     /// The library item behind `text`, before filling in the minutes.
     public let line: String
+
+    /// Identifies the action to the system. The same content at the same time always
+    /// gives the same value, so re-arming can tell what is already registered.
+    public var systemID: UUID {
+        let bytes = Array("\(id)|\(stage.rawValue)|\(text)|\(sound ?? "")".utf8)
+        // FNV-1a with two offsets; Swift's own Hasher changes with every launch.
+        func hash(_ offset: UInt64) -> UInt64 {
+            bytes.reduce(offset) { ($0 ^ UInt64($1)) &* 0x100_0000_01B3 }
+        }
+        var raw = (hash(0xCBF2_9CE4_8422_2325), hash(0x8422_2325_CBF2_9CE4))
+        return withUnsafeBytes(of: &raw) { UUID(uuid: $0.load(as: uuid_t.self)) }
+    }
 }
 
 /// How the terror alarms are spaced. One is picked per day so mornings differ.
@@ -43,10 +55,11 @@ public enum Rhythm: String, Codable, Sendable, CaseIterable {
 }
 
 public struct DirectorConfig: Codable, Equatable, Sendable {
-    /// iOS keeps only the 64 soonest pending notifications of an app.
-    public var notificationLimit = 60
-    /// AlarmKit has a cap it does not document. To be measured with the probe build.
-    public var alarmLimit = 30
+    /// iOS keeps only the 64 soonest pending notifications of an app. The rest is room
+    /// for a rehearsal and one-off messages.
+    public var notificationLimit = 50
+    /// The user's phone accepted 300 (probe, 2026-12-26). This covers at least 4 hours.
+    public var alarmLimit = 120
     /// Minutes before the deadline at which the guide phase speaks up.
     public var guideMilestones: [Double] = [60, 45, 30, 20, 10, 5, 2]
     /// How long the generated escalation runs past the deadline.
@@ -108,7 +121,7 @@ public struct Director: Sendable {
             let line = line ?? ""
             let minutes = Int((abs(date.timeIntervalSince(session.deadline)) / 60).rounded())
             actions.append(ScheduledAction(
-                id: "\(session.day)-\(layer.rawValue)-\(Int(date.timeIntervalSince(session.wakeAt)))",
+                id: "\(layer.rawValue)-\(Int(date.timeIntervalSince1970))",
                 fireAt: date, layer: layer, stage: stage,
                 text: line.replacingOccurrences(of: "{minutes}", with: "\(minutes)"),
                 sound: sound, line: line))

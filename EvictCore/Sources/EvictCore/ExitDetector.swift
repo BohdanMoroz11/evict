@@ -38,6 +38,11 @@ public struct ExitThresholds: Codable, Equatable, Sendable {
     public var streetMetres: Double = 25
     /// Certain distance that proves an exit without any descent.
     public var farMetres: Double = 150
+    /// Without a descent, a run of precise fixes this far out proves the street too. It
+    /// covers mornings when the app was opened too late to see the way down.
+    public var heldMetres: Double = 40
+    public var heldAccuracy: Double = 15
+    public var heldSeconds: TimeInterval = 20
     /// Steps after the descent that prove the street, if Wi-Fi is also gone.
     public var stepsAfterDescent: Int = 60
 
@@ -48,6 +53,7 @@ public enum ExitProof: String, Codable, Equatable, Sendable {
     case descentAndPosition
     case descentAndSteps
     case farAway
+    case heldPosition
 }
 
 /// Combines sensor readings into "outside: yes or no". Feed samples in time order.
@@ -57,6 +63,8 @@ public struct ExitDetector: Sendable {
     private var heights: [(time: Date, metres: Double)] = []
     private var steps: Int?
     private var wifi: Bool?
+    /// When the current run of precise, distant fixes began.
+    private var heldSince: Date?
     /// Set while the phone is down at street level.
     private var descent: (bottom: Double, stepsAtDescent: Int?)?
 
@@ -74,6 +82,13 @@ public struct ExitDetector: Sendable {
             let certain = (east * east + north * north).squareRoot() - accuracy
             if descent != nil, certain >= thresholds.streetMetres { return .descentAndPosition }
             if certain >= thresholds.farMetres { return .farAway }
+            if accuracy <= thresholds.heldAccuracy, certain >= thresholds.heldMetres {
+                let since = heldSince ?? sample.time
+                heldSince = since
+                if sample.time.timeIntervalSince(since) >= thresholds.heldSeconds { return .heldPosition }
+            } else {
+                heldSince = nil
+            }
         case .steps(let total):
             steps = total
             // The pedometer can report for the first time after the descent.
@@ -94,7 +109,8 @@ public struct ExitDetector: Sendable {
 
     private mutating func updateDescent(_ metres: Double, at time: Date) {
         heights.append((time, metres))
-        heights.removeAll { $0.time < time.addingTimeInterval(-thresholds.descentWindow) }
+        let cutoff = time.addingTimeInterval(-thresholds.descentWindow)
+        heights.removeAll { $0.time < cutoff }
 
         if let current = descent {
             if metres > current.bottom + thresholds.descentMetres / 2 {
