@@ -59,3 +59,15 @@ Newest at the bottom. Each entry: what was decided, and why. Product decisions c
 **D25. Rehearsals run beside the real morning and are refused after midnight.** Otherwise a rehearsal would be a way to escape.
 
 **D26 (2026-12-28). Sign only with the user's own Personal Team.** A Mac can know several teams, and building can register the phone and app with whichever one is configured. `scripts/install-app` refuses any team that is not a free Personal Team. Never take a team ID from a certificate without checking whose it is, and never use another organisation's team, also not for paid features such as app blocking. When switching teams, use a new bundle prefix so old and new installs can sit side by side.
+
+## 2026-12-28: feedback after two mornings
+
+**D27. The wake alarm repeats until a code is scanned (user).** Asked for as "what Alarmy has". iOS always offers Stop, so each alarm only buys a minute (two after the first 20). Any QR code or barcode works, so nothing has to be printed. The chain ends at the deadline, where the terror phase takes over. Replacing or removing the code is blocked while a morning is locked in. A lost code or broken camera is what the emergency exit is for.
+
+**D28. The decision time is adjustable (user; changes D8).** Between 16:00 and midnight, in half-hour steps. Once it is reached, neither the plan nor the decision time can change until midnight, when the next evening's decision time applies. Midnight still decides when going out counts as an exit. From the decision time on, the emergency exit works and rehearsals are refused (D25).
+
+**D29. An exit needs several fixes in a row (user asked for a bigger margin; changes D13, D19 and D21).** After the way down has ended: at least 40 m from home beyond the claimed error, for 20 seconds and 4 fixes; or 100 steps off Wi-Fi (was 60). Far away needs 3 fixes. Both recorded false exits no longer trigger. Not yet confirmed on the street.
+
+**D30. The UI is overhauled later (user).** The current screens are not user-friendly, and that is accepted during the MVP. Do not polish them piecemeal.
+
+**D31. CI does not compile the app (user).** GitHub often had no free Mac, on both `xcode-27` and `macos-26`, and failed the job after 15 minutes without running any code. The Mac compiles both targets in seconds, so that is done before a PR instead. Do not use the Mac as a self-hosted runner: the repo is public, so a stranger's pull request could run code on it.

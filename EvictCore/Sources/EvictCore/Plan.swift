@@ -1,8 +1,10 @@
 import Foundation
 
 public enum PlanError: Error, Equatable {
-    /// The day has already started, so its plan can no longer change.
+    /// The decision time for that day has passed, so its plan can no longer change.
     case locked
+    /// The new decision time is already over today.
+    case decisionTimePassed
     case deadlineNotAfterWake
 }
 
@@ -22,20 +24,48 @@ public enum DayPlan: Codable, Hashable, Sendable {
     case skip
 }
 
-/// Plans per day, with the rule that a day's plan locks at the midnight that starts it.
+/// Plans per day, with the rule that a day's plan locks the evening before.
 public struct PlanBook: Codable, Equatable, Sendable {
     public private(set) var entries: [LocalDay: DayPlan] = [:]
 
+    /// Optional so that state saved by older versions still loads.
+    private var lockLead: Int?
+
+    /// How long before the day begins its plan locks. Zero is midnight.
+    public var lockMinutesBeforeMidnight: Int { lockLead ?? 0 }
+    public static let lockChoices = Array(stride(from: 0, through: 8 * 60, by: 30))
+
     public init() {}
 
-    public static func isLocked(_ day: LocalDay, now: Date, calendar: Calendar) -> Bool {
+    /// True from midnight. Before that, going out says nothing about the morning.
+    public static func hasStarted(_ day: LocalDay, now: Date, calendar: Calendar) -> Bool {
         now >= day.start(in: calendar)
+    }
+
+    /// The moment a day's plan can no longer change.
+    public func lockTime(for day: LocalDay, calendar: Calendar) -> Date {
+        day.start(in: calendar).addingTimeInterval(-Double(lockMinutesBeforeMidnight) * 60)
+    }
+
+    public func isLocked(_ day: LocalDay, now: Date, calendar: Calendar) -> Bool {
+        now >= lockTime(for: day, calendar: calendar)
+    }
+
+    /// Moves the decision time. Blocked from the moment it is reached until midnight,
+    /// or moving it would unlock tomorrow again.
+    public mutating func setLock(minutesBeforeMidnight minutes: Int, now: Date, calendar: Calendar) throws(PlanError) {
+        let tomorrow = LocalDay(containing: now, calendar: calendar).adding(days: 1, calendar: calendar)
+        guard !isLocked(tomorrow, now: now, calendar: calendar) else { throw .locked }
+        var changed = self
+        changed.lockLead = min(max(minutes, 0), Self.lockChoices.last!)
+        guard !changed.isLocked(tomorrow, now: now, calendar: calendar) else { throw .decisionTimePassed }
+        self = changed
     }
 
     public mutating func set(
         _ plan: DayPlan, for day: LocalDay, now: Date, calendar: Calendar
     ) throws(PlanError) {
-        guard !Self.isLocked(day, now: now, calendar: calendar) else { throw .locked }
+        guard !isLocked(day, now: now, calendar: calendar) else { throw .locked }
         entries[day] = plan
     }
 

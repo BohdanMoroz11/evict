@@ -23,6 +23,14 @@ private struct Walk {
         add(.steps(total: steps))
     }
 
+    /// Fixes one second apart.
+    mutating func stand(east: Double, accuracy: Double, seconds: Int) {
+        for _ in 0..<seconds {
+            time += 1
+            add(.position(east: east, north: 0, accuracy: accuracy))
+        }
+    }
+
     func proof(_ thresholds: ExitThresholds = .init()) -> ExitProof? {
         var detector = ExitDetector(thresholds: thresholds)
         return samples.lazy.compactMap { detector.ingest($0) }.first
@@ -37,8 +45,43 @@ private struct Walk {
         walk.climb(0, seconds: 60, steps: 20)
         walk.climb(-10, seconds: seconds, steps: steps)
         #expect(walk.proof() == nil)
-        walk.add(.position(east: 30, north: 30, accuracy: 10))
+        walk.stand(east: 60, accuracy: 18, seconds: 20)
+        #expect(walk.proof() == nil)
+        walk.stand(east: 60, accuracy: 18, seconds: 1)
         #expect(walk.proof() == .descentAndPosition)
+    }
+
+    /// What ended the first two real mornings too early: stray fixes about 50 m off.
+    @Test func strayFixesInTheElevatorAndLobbyAreNotAnExit() {
+        var walk = Walk()
+        walk.climb(-8, seconds: 8)
+        walk.add(.position(east: 47, north: 0, accuracy: 19))
+        walk.climb(-4, seconds: 4)
+        walk.add(.position(east: 70, north: 0, accuracy: 21))
+        walk.stand(east: 51, accuracy: 21, seconds: 60)
+        walk.stand(east: 70, accuracy: 21, seconds: 10)
+        walk.stand(east: 10, accuracy: 21, seconds: 1)
+        walk.stand(east: 70, accuracy: 21, seconds: 10)
+        #expect(walk.proof() == nil)
+    }
+
+    @Test func fixesDuringTheRideDoNotCount() {
+        var walk = Walk()
+        for _ in 0..<40 {
+            walk.climb(-1, seconds: 1)
+            walk.add(.position(east: 70, north: 0, accuracy: 20))
+        }
+        #expect(walk.proof() == nil)
+    }
+
+    @Test func sparseFixesAreNotEnough() {
+        var walk = Walk()
+        walk.climb(-10, seconds: 30)
+        for _ in 0..<3 {
+            walk.add(.position(east: 70, north: 0, accuracy: 20))
+            walk.time += 30
+        }
+        #expect(walk.proof() == nil)
     }
 
     @Test func descentThenWalkingWithoutWifi() {
@@ -48,7 +91,7 @@ private struct Walk {
         walk.add(.wifi(connected: false))
         walk.climb(0, seconds: 20, steps: 30)
         #expect(walk.proof() == nil) // lobby
-        walk.climb(0, seconds: 40, steps: 60)
+        walk.climb(0, seconds: 40, steps: 100)
         #expect(walk.proof() == .descentAndSteps)
     }
 
@@ -67,7 +110,7 @@ private struct Walk {
         walk.climb(10, seconds: 30)
         walk.add(.wifi(connected: false))
         walk.climb(0, seconds: 60, steps: 200)
-        walk.add(.position(east: 45, north: 0, accuracy: 10))
+        walk.stand(east: 65, accuracy: 20, seconds: 60)
         #expect(walk.proof() == nil)
     }
 
@@ -76,20 +119,22 @@ private struct Walk {
         walk.climb(-10, seconds: 30)
         walk.climb(10, seconds: 30)
         walk.climb(-10, seconds: 30)
-        walk.add(.position(east: 50, north: 0, accuracy: 10))
+        walk.stand(east: 65, accuracy: 20, seconds: 30)
         #expect(walk.proof() == .descentAndPosition)
     }
 
     @Test func weatherDriftIsNotADescent() {
         var walk = Walk()
         walk.climb(-16, seconds: 2 * 3600)
-        walk.add(.position(east: 45, north: 0, accuracy: 10))
+        walk.stand(east: 65, accuracy: 20, seconds: 60)
         #expect(walk.proof() == nil)
     }
 
     @Test func farAwayNeedsNoBarometer() {
         var walk = Walk()
-        walk.add(.position(east: 200, north: 0, accuracy: 20))
+        walk.stand(east: 200, accuracy: 20, seconds: 2)
+        #expect(walk.proof() == nil)
+        walk.stand(east: 200, accuracy: 20, seconds: 1)
         #expect(walk.proof() == .farAway)
     }
 

@@ -32,6 +32,31 @@ func times(_ wake: Int, _ deadline: Int) -> MorningTimes {
         #expect(book.plan(for: tuesday) == .morning(times(7, 9)))
     }
 
+    @Test func decisionTimeLocksTheEveningBefore() throws {
+        var book = PlanBook()
+        try book.setLock(minutesBeforeMidnight: 120, now: at(20, 0, monday), calendar: calendar)
+        #expect(book.lockTime(for: tuesday, calendar: calendar) == at(22, 0, monday))
+        try book.set(.morning(times(7, 9)), for: tuesday, now: at(21, 59, monday), calendar: calendar)
+        #expect(throws: PlanError.locked) {
+            try book.set(.skip, for: tuesday, now: at(22, 0, monday), calendar: calendar)
+        }
+    }
+
+    @Test func decisionTimeCannotMoveOnceReached() throws {
+        var book = PlanBook()
+        try book.setLock(minutesBeforeMidnight: 120, now: at(20, 0, monday), calendar: calendar)
+        #expect(throws: PlanError.locked) {
+            try book.setLock(minutesBeforeMidnight: 0, now: at(22, 0, monday), calendar: calendar)
+        }
+        // From midnight the next evening is the one that counts.
+        try book.setLock(minutesBeforeMidnight: 60, now: at(0, 0, tuesday), calendar: calendar)
+        #expect(book.lockTime(for: wednesday, calendar: calendar) == at(23, 0, tuesday))
+        #expect(throws: PlanError.decisionTimePassed) {
+            try book.setLock(minutesBeforeMidnight: 240, now: at(21, 0, tuesday), calendar: calendar)
+        }
+        #expect(book.lockMinutesBeforeMidnight == 60)
+    }
+
     @Test func untouchedDayRepeatsLatestMorningButNotSkip() throws {
         var book = PlanBook()
         #expect(book.plan(for: monday) == nil)

@@ -41,6 +41,7 @@ targets:
         NSLocationWhenInUseUsageDescription: Tells whether you have left home. Your location never leaves this phone.
         NSLocationAlwaysAndWhenInUseUsageDescription: Lets Evict notice that you left even when the app is closed. Your location never leaves this phone.
         NSMotionUsageDescription: Notices you going down to the street.
+        NSCameraUsageDescription: Scans the code that stops the wake alarm.
   EvictProbe:
     type: application
     platform: iOS

@@ -5,6 +5,12 @@ import Testing
 @Suite struct DirectorTests {
     let director = Director(content: .placeholder)
     let session = Session(day: tuesday, times: times(7, 9), calendar: calendar)
+    /// Runs into the limits, which the default settings no longer do on a usual morning.
+    let tight: Director = {
+        var config = DirectorConfig()
+        config.alarmLimit = 60
+        return Director(content: .placeholder, config: config)
+    }()
     var evening: Date { at(22, 0, monday) }
 
     @Test func wakesGuidesThenEscalatesFromTheDeadline() {
@@ -21,14 +27,14 @@ import Testing
     }
 
     @Test func staysWithinSystemLimits() {
-        let timeline = director.timeline(for: session, from: evening)
-        #expect(timeline.filter { $0.layer == .alarm }.count == director.config.alarmLimit)
+        let timeline = tight.timeline(for: session, from: evening)
+        #expect(timeline.filter { $0.layer == .alarm }.count == tight.config.alarmLimit)
         #expect(timeline.filter { $0.layer == .notification }.count <= director.config.notificationLimit)
     }
 
     @Test func rearmingKeepsTheSameActionsAndAddsMore() {
-        let first = director.timeline(for: session, from: evening)
-        let later = director.timeline(for: session, from: at(9, 20, tuesday))
+        let first = tight.timeline(for: session, from: evening)
+        let later = tight.timeline(for: session, from: at(9, 20, tuesday))
         let stillPending = Set(first.filter { $0.fireAt > at(9, 20, tuesday) })
         #expect(stillPending.isSubset(of: Set(later)))
         #expect(later.last!.fireAt > first.last!.fireAt)

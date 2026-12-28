@@ -7,6 +7,8 @@ public enum LayerKind: String, Codable, Hashable, Sendable, CaseIterable {
 
 public enum Stage: String, Codable, Hashable, Sendable {
     case wake
+    /// A wake alarm that comes back until the code is scanned.
+    case scan
     case guide
     case terror
 }
@@ -58,8 +60,12 @@ public struct DirectorConfig: Codable, Equatable, Sendable {
     /// iOS keeps only the 64 soonest pending notifications of an app. The rest is room
     /// for a rehearsal and one-off messages.
     public var notificationLimit = 50
-    /// The user's phone accepted 300 (probe, 2026-12-26). This covers at least 4 hours.
-    public var alarmLimit = 120
+    /// The user's phone accepted 300 (probe, 2026-12-26). This covers the scan alarms and
+    /// at least 4 hours of terror.
+    public var alarmLimit = 180
+    /// Wake alarms that wait for the scan: every minute at first, later every two.
+    public var scanLimit = 60
+    public var quickScans = 20
     /// Minutes before the deadline at which the guide phase speaks up.
     public var guideMilestones: [Double] = [60, 45, 30, 20, 10, 5, 2]
     /// How long the generated escalation runs past the deadline.
@@ -127,8 +133,19 @@ public struct Director: Sendable {
                 sound: sound, line: line))
         }
 
-        add(.alarm, .wake, at: session.wakeAt,
-            line: wakeLines.deal(using: &rng), sound: wakeSounds.deal(using: &rng))
+        let (wakeLine, wakeSound) = (wakeLines.deal(using: &rng), wakeSounds.deal(using: &rng))
+        if session.needsScan {
+            // Its own generator, so that scanning does not change the rest of the morning.
+            var scanRng = SplitMix64(day: session.day)
+            var scanLines = Deck(content.scanLines, recent: recentlyUsed)
+            var date = session.wakeAt
+            for index in 0..<config.scanLimit where date < min(session.deadline, session.scannedAt ?? .distantFuture) {
+                add(.alarm, .scan, at: date, line: scanLines.deal(using: &scanRng), sound: wakeSound)
+                date += index < config.quickScans ? 60 : 120
+            }
+        } else {
+            add(.alarm, .wake, at: session.wakeAt, line: wakeLine, sound: wakeSound)
+        }
 
         for minutes in config.guideMilestones.sorted(by: >) {
             let date = session.deadline.addingTimeInterval(-minutes * 60)

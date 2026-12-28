@@ -85,6 +85,98 @@ import Testing
         #expect(ledger.rehearsal == nil)
     }
 
+    func withCode() throws -> Ledger {
+        var ledger = try planned()
+        try ledger.setWakeCode("shampoo", now: at(20, 0, monday), calendar: calendar, director: director)
+        ledger.refresh(now: at(7, 0, tuesday), calendar: calendar, director: director)
+        return ledger
+    }
+
+    @Test func wakeAlarmRepeatsUntilTheRightCodeIsScanned() throws {
+        var ledger = try withCode()
+        let now = at(7, 5, tuesday)
+        let before = ledger.timeline(from: now, director: director)
+        let alarms = before.filter { $0.stage == .scan }
+        #expect(alarms.first?.fireAt == now + 60)
+        #expect(alarms.allSatisfy { $0.layer == .alarm && $0.fireAt < at(9, 0, tuesday) })
+        let wrong = ledger.scan("toothpaste", now: now)
+        #expect(!wrong)
+        let right = ledger.scan("shampoo", now: now)
+        #expect(right)
+        let after = ledger.timeline(from: now, director: director)
+        #expect(!after.contains { $0.stage == .scan || $0.stage == .wake })
+        // Everything else stays registered as it was.
+        let rest = Set(before.filter { $0.stage != .scan }.map(\.systemID))
+        #expect(rest.isSubset(of: Set(after.map(\.systemID))))
+        #expect(after.contains { $0.fireAt == at(9, 0, tuesday) && $0.stage == .terror })
+    }
+
+    @Test func scanningOnlyCountsAfterTheAlarmAndBeforeTheDeadline() throws {
+        var ledger = try withCode()
+        let early = ledger.scan("shampoo", now: at(6, 59, tuesday))
+        let late = ledger.scan("shampoo", now: at(9, 0, tuesday))
+        #expect(!early && !late)
+    }
+
+    @Test func codeCannotBeSwappedWhileAMorningIsLockedIn() throws {
+        var ledger = try withCode()
+        for code in ["pillow", nil] {
+            #expect(throws: PlanError.locked) {
+                try ledger.setWakeCode(code, now: at(7, 1, tuesday), calendar: calendar, director: director)
+            }
+        }
+        #expect(ledger.wakeCode == "shampoo")
+        try ledger.end(.exited(at: at(8, 0, tuesday)), calendar: calendar, director: director)
+        try ledger.setWakeCode(nil, now: at(8, 1, tuesday), calendar: calendar, director: director)
+        #expect(ledger.current?.session.needsScan == false)
+    }
+
+    @Test func rehearsalAsksForTheCodeToo() throws {
+        var ledger = try planned()
+        try ledger.setWakeCode("shampoo", now: at(20, 0, monday), calendar: calendar, director: director)
+        let now = at(21, 0, monday)
+        _ = ledger.rehearse(now: now, calendar: calendar)
+        #expect(ledger.timeline(from: now, director: director).prefix(2).map(\.stage) == [.scan, .scan])
+        let scanned = ledger.scan("shampoo", now: now + 61)
+        #expect(scanned)
+        #expect(ledger.current?.session.scannedAt == nil)
+    }
+
+    @Test func bailingInTheEveningAfterTheDecisionTimeSkipsTomorrow() throws {
+        var ledger = try planned()
+        try ledger.setLock(minutesBeforeMidnight: 120, now: at(20, 0, monday), calendar: calendar)
+        #expect(ledger.isLockedIn(now: at(22, 0, monday), calendar: calendar))
+        try ledger.end(.bailed(at: at(22, 30, monday), reason: "fever"), calendar: calendar, director: director)
+        #expect(ledger.current?.session.day == wednesday)
+    }
+
+    @Test func remindersNameThePlanBeforeEachDecisionTime() throws {
+        var ledger = try planned()
+        try ledger.setLock(minutesBeforeMidnight: 120, now: at(18, 0, monday), calendar: calendar)
+        let reminders = ledger.reminders(from: at(20, 0, monday), calendar: calendar)
+        #expect(reminders.map(\.fireAt).prefix(3) == [at(21, 30, monday), at(19, 0, tuesday), at(21, 30, tuesday)])
+        #expect(reminders[0].lockAt == at(22, 0, monday))
+        #expect(reminders.allSatisfy { $0.plan == .morning(times(7, 9)) })
+        #expect(Ledger().reminders(from: at(12, 0, monday), calendar: calendar).first?.plan == nil)
+    }
+
+    /// The phone holds state from the first version. Failing to read it would wipe the
+    /// plan and history.
+    @Test func stateFromTheFirstVersionStillLoads() throws {
+        let ledger = try planned()
+        var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(ledger)) as? [String: Any])
+        var current = try #require(json["current"] as? [String: Any])
+        var session = try #require(current["session"] as? [String: Any])
+        #expect(session.removeValue(forKey: "scanRequired") != nil)
+        current["session"] = session
+        json["current"] = current
+        #expect(json["wakeCode"] == nil && (json["plans"] as? [String: Any])?.keys.count == 1)
+        let loaded = try JSONDecoder().decode(Ledger.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(loaded.current?.session.wakeAt == ledger.current?.session.wakeAt)
+        #expect(loaded.current?.session.needsScan == false)
+        #expect(loaded.plans == ledger.plans)
+    }
+
     @Test func forgottenRehearsalExpires() throws {
         var ledger = try planned()
         _ = ledger.rehearse(now: at(21, 0, monday), calendar: calendar)

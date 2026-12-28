@@ -11,8 +11,11 @@ struct EvictApp: App {
         SampleFile.event("app launched")
         UNUserNotificationCenter.current().delegate = NotificationPresenter.shared
         #if DEBUG
-        // Lets an agent start a rehearsal in the simulator, where it cannot tap.
-        if ProcessInfo.processInfo.environment["EVICT_REHEARSE"] != nil { engine.rehearse() }
+        // Lets an agent set a code and start a rehearsal in the simulator, where it
+        // cannot tap.
+        let environment = ProcessInfo.processInfo.environment
+        if let code = environment["EVICT_CODE"] { _ = engine.setWakeCode(code) }
+        if environment["EVICT_REHEARSE"] != nil { engine.rehearse() }
         #endif
     }
 
