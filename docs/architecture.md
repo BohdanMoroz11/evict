@@ -59,7 +59,7 @@ Verified against Apple docs (2026-12-19 and 2026-12-23):
 - AlarmKit supports custom sounds, one-off and weekly schedules, and countdown timers. A widget extension is expected only if the app uses the countdown presentation.
 - **Free accounts** get only: App Groups, Background Modes, Data Protection, HealthKit, HomeKit, Inter-App Audio, Keychain Sharing, Maps, Wireless Accessory Configuration ([table](https://developer.apple.com/help/account/reference/supported-capabilities-ios/)). So no Family Controls (app blocking), no Time Sensitive Notifications, no Push, no Wi-Fi name access.
 
-Verified on the user's phone (iPhone 14, iOS 27.3.1, free account, 2026-12-26):
+Verified on the user's phone (iPhone 14, iOS 27.3.1, 2026-12-26). Not yet confirmed on a free Personal Team build (D26):
 
 - AlarmKit can be authorized, and alarms ring. Both alarm buttons run the app's code.
 - 300 alarms can be scheduled at once without an error.
@@ -83,5 +83,7 @@ Unverified, to settle with the probe build (`probe.md`):
 - **Mac over SSH:** generating the project, compiling the app, installing on the phone.
 - **Phone:** all real behaviour. Alarms, sensors and background execution cannot be trusted in the simulator.
 - **Weekly re-install:** free-account installs expire after 7 days. A script on the Mac re-signs and re-installs; the app warns before expiry.
+
+`scripts/install-app` only signs with the user's own Personal Team (`scripts/check-team.py`, D26).
 
 Signing details (team ID, bundle ID) go in a git-ignored `Local.xcconfig`; copy `Config/Local.example.xcconfig`. Home location and calibration data live only on the device.
