@@ -8,7 +8,7 @@ Evict is a personal commitment device. You set tomorrow's wake time and "out by"
 
 ## How it works
 
-- **Plan the evening before.** Wake time and deadline lock at midnight. Skipping a day is free if done the day before.
+- **Plan the evening before.** Wake time and deadline lock at a decision time you choose, midnight at the latest. Skipping a day is free if done the day before.
 - **Layers of pressure.** Alarm sound that re-fires, nagging notifications, and later app blocking. Layers rotate and vary so they don't wear off.
 - **Leaving is the only off switch.** Everything is scheduled with iOS in advance, so killing the app doesn't stop it. Detection combines height drop, GPS, Wi-Fi and steps.
 - **An emergency exit exists**, and it is slow and annoying on purpose.

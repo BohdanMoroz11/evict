@@ -39,8 +39,16 @@ public struct Session: Codable, Equatable, Sendable {
     public let deadline: Date
     public let dayEnd: Date
     public private(set) var outcome: Outcome?
+    // Optional so that state saved by older versions still loads.
+    private let scanRequired: Bool?
+    /// When the wake-up code was scanned.
+    public private(set) var scannedAt: Date?
 
-    public init(day: LocalDay, times: MorningTimes, calendar: Calendar) {
+    /// The wake alarm repeats until the code is scanned.
+    public var needsScan: Bool { scanRequired ?? false }
+
+    public init(day: LocalDay, times: MorningTimes, calendar: Calendar, needsScan: Bool = false) {
+        scanRequired = needsScan
         self.day = day
         wakeAt = times.wake.date(on: day, calendar: calendar)
         deadline = times.deadline.date(on: day, calendar: calendar)
@@ -49,7 +57,8 @@ public struct Session: Codable, Equatable, Sendable {
 
     /// A whole morning squeezed into minutes: wakes after 1, deadline after 3, gives up
     /// after 15.
-    public init(rehearsalAt now: Date, calendar: Calendar) {
+    public init(rehearsalAt now: Date, calendar: Calendar, needsScan: Bool = false) {
+        scanRequired = needsScan
         day = LocalDay(containing: now, calendar: calendar)
         wakeAt = now.addingTimeInterval(60)
         deadline = now.addingTimeInterval(3 * 60)
@@ -62,6 +71,13 @@ public struct Session: Codable, Equatable, Sendable {
         if now >= deadline { return .terror }
         return now >= wakeAt ? .guiding : .armed
     }
+
+    /// True while the wake alarm keeps coming back.
+    public func awaitsScan(at now: Date) -> Bool {
+        needsScan && scannedAt == nil && phase(at: now) == .guiding
+    }
+
+    mutating func scanned(at now: Date) { scannedAt = now }
 
     public mutating func end(_ outcome: Outcome) throws(SessionError) {
         guard self.outcome == nil else { throw .alreadyEnded }

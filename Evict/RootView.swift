@@ -30,6 +30,7 @@ struct MorningView: View {
     let now: Date
     let bail: () -> Void
     @State private var checking = false
+    @State private var wrongCode = false
 
     private var late: Bool { now >= session.deadline }
 
@@ -41,6 +42,7 @@ struct MorningView: View {
                 .minimumScaleFactor(0.5).lineLimit(1)
             Text(late ? "It stops on the street." : "Deadline \(session.deadline.formatted(date: .omitted, time: .shortened))")
                 .font(.title3)
+            if session.awaitsScan(at: now) { scanner }
             Spacer()
             VStack(spacing: 6) {
                 Label(engine.descended ? "You're down. Keep walking." : "Not down yet",
@@ -68,6 +70,16 @@ struct MorningView: View {
         .background(late ? Color(red: 0.75, green: 0.05, blue: 0.08) : Color(red: 0.08, green: 0.12, blue: 0.2))
     }
 
+    private var scanner: some View {
+        VStack(spacing: 10) {
+            Text("The alarm comes back until you scan your code.").font(.headline)
+            CodeScanner { wrongCode = !engine.scan($0) }
+                .frame(height: 240).clipShape(.rect(cornerRadius: 20))
+            if wrongCode { Text("Wrong code.") }
+        }
+        .multilineTextAlignment(.center)
+    }
+
     private var clock: String {
         let seconds = Int(abs(session.deadline.timeIntervalSince(now)))
         let (h, m, s) = (seconds / 3600, seconds / 60 % 60, seconds % 60)
@@ -92,7 +104,8 @@ struct EveningView: View {
             Form {
                 if !engine.isSetUp { SetupSection(engine: engine) }
                 armed
-                PlanSection(engine: engine)
+                PlanSection(engine: engine, locked: engine.tomorrowIsLocked)
+                CodeSection(engine: engine)
                 if engine.isSetUp { SetupSection(engine: engine) }
                 history
             }
@@ -108,8 +121,8 @@ struct EveningView: View {
                 LabeledContent("Alarms queued in iOS", value: "\(engine.armedAlarms)")
                 if engine.ledger.rehearsal != nil {
                     Button("End rehearsal") { engine.endRehearsal() }
-                } else if PlanBook.isLocked(session.day, now: now, calendar: .current) {
-                    Text("Locked since midnight.")
+                } else if engine.canBail {
+                    Text("Locked in.")
                     Button("Emergency exit", role: .destructive, action: bail)
                 } else {
                     Button("Rehearse now: alarm in 1 min, deadline in 3") { engine.rehearse() }
@@ -152,23 +165,44 @@ struct EveningView: View {
 
 struct PlanSection: View {
     let engine: Engine
+    let locked: Bool
     @State private var wake = Self.today(7, 30)
     @State private var deadline = Self.today(9, 0)
     @State private var message: String?
 
     var body: some View {
         Section {
-            DatePicker("Alarm", selection: $wake, displayedComponents: .hourAndMinute)
-            DatePicker("Out by", selection: $deadline, displayedComponents: .hourAndMinute)
-            Button("Set tomorrow") { save() }
-            Button("Skip tomorrow") { message = engine.plan(.skip, for: engine.tomorrow) ?? "Tomorrow is off." }
+            Group {
+                DatePicker("Alarm", selection: $wake, displayedComponents: .hourAndMinute)
+                DatePicker("Out by", selection: $deadline, displayedComponents: .hourAndMinute)
+                Button("Set tomorrow") { save() }
+                Button("Skip tomorrow") { message = engine.plan(.skip, for: engine.tomorrow) ?? "Tomorrow is off." }
+                Picker("Decide by", selection: lock) {
+                    ForEach(PlanBook.lockChoices, id: \.self) { Text(lockTime($0)).tag($0) }
+                }
+            }
+            .disabled(locked)
             if let message { Text(message).foregroundStyle(.secondary) }
         } header: {
             Text("Tomorrow, \(engine.tomorrow.start(in: .current).formatted(.dateTime.weekday(.wide)))")
         } footer: {
-            Text("Free to change until midnight. If you don't touch it, the last morning repeats.")
+            Text(locked
+                ? "The decision time has passed. Tomorrow and the decision time are locked until midnight."
+                : "Free to change until \(lockTime(lock.wrappedValue)). Reminders come 3 hours and 30 minutes before. If you don't touch it, the last morning repeats.")
         }
         .onAppear(perform: load)
+    }
+
+    private var lock: Binding<Int> {
+        Binding { engine.ledger.plans.lockMinutesBeforeMidnight } set: {
+            message = engine.setLock(minutesBeforeMidnight: $0)
+        }
+    }
+
+    private func lockTime(_ minutesBeforeMidnight: Int) -> String {
+        guard minutesBeforeMidnight > 0 else { return "midnight" }
+        let minutes = 24 * 60 - minutesBeforeMidnight
+        return Self.today(minutes / 60, minutes % 60).formatted(date: .omitted, time: .shortened)
     }
 
     private func save() {
@@ -189,6 +223,43 @@ struct PlanSection: View {
 
     private static func today(_ hour: Int, _ minute: Int) -> Date {
         Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: .now)!
+    }
+}
+
+/// Chooses the code that stops the wake alarm.
+struct CodeSection: View {
+    let engine: Engine
+    @State private var scanning = false
+    @State private var message: String?
+
+    private var isSet: Bool { engine.ledger.wakeCode != nil }
+
+    var body: some View {
+        Section {
+            Button(isSet ? "Change the code" : "Scan a code to use") { scanning = true }
+            if isSet {
+                Button("Remove the code", role: .destructive) { message = engine.setWakeCode(nil) ?? "Removed." }
+            }
+            if let message { Text(message).foregroundStyle(.secondary) }
+        } header: {
+            Text("Wake-up code")
+        } footer: {
+            Text(isSet
+                ? "The wake alarm comes back every minute until you scan this code."
+                : "Pick any QR code or barcode away from the bed, such as a shampoo bottle. Without one, the wake alarm rings once.")
+        }
+        .sheet(isPresented: $scanning) {
+            NavigationStack {
+                CodeScanner { code in
+                    guard scanning else { return }
+                    scanning = false
+                    message = engine.setWakeCode(code) ?? "Saved. Try it with a rehearsal."
+                }
+                .navigationTitle("Scan the code")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("Cancel") { scanning = false } }
+            }
+        }
     }
 }
 

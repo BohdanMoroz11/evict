@@ -12,8 +12,8 @@ A second principle shapes all the rules: **decisions made the day before are fre
 
 ## The morning flow (MVP)
 
-1. **Plan, the day before.** Set tomorrow's wake time and "out by" deadline, or mark tomorrow as skipped. The plan locks at midnight. If nothing is changed, the previous plan carries over (see open questions).
-2. **Wake.** A normal alarm at wake time. Evict is the user's alarm clock as well as the eviction tool.
+1. **Plan, the day before.** Set tomorrow's wake time and "out by" deadline, or mark tomorrow as skipped. The plan locks at the decision time, which is midnight unless the user moved it earlier. Reminders 3 hours and 30 minutes before it name the plan for tomorrow. If nothing is changed, the previous plan carries over (see open questions).
+2. **Wake.** An alarm at wake time. Once the user has chosen a code (any QR code or barcode away from the bed), it comes back every minute, later every two, until that code is scanned. Evict is the user's alarm clock as well as the eviction tool.
 3. **Guide phase**, from wake to deadline. The app shows the time left and nudges at milestones. Pressure rises as the deadline gets close. This phase is meant to guide the morning, not punish it.
 4. **Terror phase**, from the deadline until the user is outside. The alarm re-fires on a shrinking interval, notifications nag, and sounds and copy rotate.
 5. **Exit.** When the phone detects the user is outside, everything pending is cancelled and the morning is logged as a success. Any real exit counts; there is no minimum time outside.
@@ -44,8 +44,8 @@ Layers map to the forms of rot. Sound attacks lying in music or silence. App blo
 Detection combines evidence:
 
 - **Height drop.** The barometer measures the descent from the flat to ground level. It works the same for the elevator and the stairs.
-- **Evidence of being past the lobby**, one of: a confident GPS fix some tens of metres from home, or a number of steps walked after the descent while off Wi-Fi. Wi-Fi alone proves nothing (it drops inside elevators), and neither do steps alone (they happen in the lobby).
-- **Far away.** A confident GPS fix well away from home counts by itself, in case the barometer fails.
+- **Evidence of being past the lobby**, one of: confident GPS fixes some tens of metres from home that hold for a while after the way down has ended, or a number of steps walked after the descent while off Wi-Fi. Wi-Fi alone proves nothing (it drops inside elevators), and neither do steps alone (they happen in the lobby).
+- **Far away.** A few confident GPS fixes well away from home counts by itself, in case the barometer fails.
 - **Manual "check now".** A button that takes a fresh reading, for when automatic detection lags.
 
 Thresholds come from a calibration walk recorded once on the real route, not from guesses. Each signal is a pluggable verifier so the mix can change after real-world testing.
@@ -78,4 +78,3 @@ Anything repeated stops working. Novelty belongs to the director, not to individ
 - **Plan carry-over.** If the user doesn't touch the plan in the evening, does yesterday's plan repeat (current assumption, so forgetting is not a loophole) or is there no session?
 - **Emergency exit design.** What the friction consists of.
 - **Tone of the nagging.** Guilt, humour, insult; which language.
-- **Stopping the wake alarm.** Plain stop, or does it need a small task.

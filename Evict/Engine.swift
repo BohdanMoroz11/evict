@@ -33,6 +33,10 @@ final class Engine {
     @ObservationIgnored private let escalation = Escalation(layers: [AlarmLayer(), NotificationLayer()])
     @ObservationIgnored private var detector = ExitDetector()
     @ObservationIgnored private var log: URL?
+    /// Where readings go for a few minutes after an exit. They change nothing, but they
+    /// show what the street looks like to the sensors.
+    @ObservationIgnored private var tail: URL?
+    private static let tailLength: Duration = .seconds(5 * 60)
     @ObservationIgnored private var arming: Task<Void, Never>?
     @ObservationIgnored private var lastTopUp = Date.distantPast
 
@@ -69,10 +73,51 @@ final class Engine {
             sync()
             return nil
         } catch {
-            switch error {
-            case .locked: return "Too late. That day has started."
-            case .deadlineNotAfterWake: return "The deadline must be after the alarm."
-            }
+            return message(error)
+        }
+    }
+
+    /// Moves the time at which tomorrow's plan locks.
+    func setLock(minutesBeforeMidnight minutes: Int) -> String? {
+        do throws(PlanError) {
+            try state.ledger.setLock(minutesBeforeMidnight: minutes, now: .now, calendar: calendar)
+            SampleFile.event("plan locks \(minutes) min before midnight")
+            sync()
+            return nil
+        } catch { return message(error) }
+    }
+
+    /// Whether tomorrow can still be planned.
+    var tomorrowIsLocked: Bool { ledger.plans.isLocked(tomorrow, now: .now, calendar: calendar) }
+
+    // MARK: Wake-up code
+
+    func setWakeCode(_ code: String?) -> String? {
+        do throws(PlanError) {
+            try state.ledger.setWakeCode(code, now: .now, calendar: calendar, director: director)
+            SampleFile.event(code == nil ? "wake-up code removed" : "wake-up code set")
+            sync()
+            return nil
+        } catch { return "Locked in. You can change the code after the next morning is over." }
+    }
+
+    /// Stops the wake alarm for good if it is the right code.
+    func scan(_ code: String) -> Bool {
+        guard state.ledger.scan(code, now: .now) else { return false }
+        SampleFile.event("code scanned")
+        sync()
+        enqueue { _ in
+            AlarmLayer.silence()
+            return [:]
+        }
+        return true
+    }
+
+    private func message(_ error: PlanError) -> String {
+        switch error {
+        case .locked: "Too late. Tomorrow is locked."
+        case .decisionTimePassed: "That time is already over today."
+        case .deadlineNotAfterWake: "The deadline must be after the alarm."
         }
     }
 
@@ -92,8 +137,7 @@ final class Engine {
     }
 
     var canBail: Bool {
-        guard ledger.rehearsal == nil, let day = ledger.current?.session.day else { return false }
-        return PlanBook.isLocked(day, now: .now, calendar: calendar)
+        ledger.rehearsal == nil && ledger.isLockedIn(now: .now, calendar: calendar)
     }
 
     func endRehearsal() { if ledger.rehearsal != nil { finish(.bailed(at: .now, reason: "rehearsal")) } }
@@ -127,6 +171,11 @@ final class Engine {
         lastTopUp = .now
         let timeline = ledger.timeline(from: .now, director: director)
         enqueue { await $0.arm(timeline) }
+        let reminders = ledger.reminders(from: .now, calendar: calendar)
+        enqueue { _ in
+            await NotificationLayer.remind(reminders)
+            return [:]
+        }
         updateSensors()
         if let home = state.home, ledger.current != nil {
             feed.watch(home: CLLocationCoordinate2D(latitude: home.latitude, longitude: home.longitude))
@@ -159,10 +208,13 @@ final class Engine {
     private func updateSensors() {
         // From an hour before the alarm, so leaving early counts too, but never before
         // midnight: going out in the evening must not end tomorrow.
-        let shouldWatch = ledger.rehearsal != nil
-            || (canBail && ledger.current!.session.wakeAt.timeIntervalSinceNow < 3600)
+        let shouldWatch = ledger.rehearsal != nil || ledger.current.map {
+            PlanBook.hasStarted($0.session.day, now: .now, calendar: calendar)
+                && $0.session.wakeAt.timeIntervalSinceNow < 3600
+        } == true
         if shouldWatch, !watching {
             feed.stop()
+            tail = nil
             detector = ExitDetector()
             (descended, distance, accuracy) = (false, nil, nil)
             log = SampleFile.new(prefix: ledger.rehearsal == nil ? "morning" : "rehearsal")
@@ -170,19 +222,26 @@ final class Engine {
             watching = true
         } else if !shouldWatch, watching {
             watching = false
+            tail = log
             log = nil
-            // The running sensors keep the app alive, so let the next morning be armed first.
+            // The running sensors keep the app alive, so the next morning gets armed too.
             Task {
+                try? await Task.sleep(for: Self.tailLength)
                 await arming?.value
-                if !watching { feed.stop() }
+                guard !watching else { return }
+                tail = nil
+                feed.stop()
             }
         }
     }
 
     private func received(_ reading: SensorSample.Reading) {
         // Late readings after an exit must not end the next morning.
-        guard watching else { return }
         let sample = SensorSample(time: .now, reading: reading)
+        guard watching else {
+            if let tail { SampleFile.append(sample, to: tail) }
+            return
+        }
         if let log { SampleFile.append(sample, to: log) }
         // Without a known home, distances are measured from wherever the app was opened.
         if case .position(let east, let north, let accuracy) = reading {

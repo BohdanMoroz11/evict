@@ -5,11 +5,12 @@ Last updated: 2026-12-28
 ## Where things are
 
 - **Evict, first version**, was used on the mornings of 2026-12-27 and 2026-12-28. Alarms, background running (no gap over a minute), carry-over and re-arming worked.
-- **Signing is being moved to the user's Personal Team** (D26). `Local.xcconfig` on the Mac now has the Personal Team and a new bundle prefix. The user still has to install, set up the new app, then delete the old Evict and Evict Probe. AlarmKit on the free team is not yet confirmed.
-- **Exit detection fires too early.** Both mornings ended by `descentAndPosition` while the phone was still in the building (once in the moving elevator, once seconds after reaching the bottom). Indoor GPS fixes there are off by about 50 m while claiming about 20 m accuracy, so one fix beyond `streetMetres` proves nothing. Fix this next and replay both recordings against the new rule.
-- **Terror phase probably not exercised yet:** the log shows no terror alarm being stopped, and no rehearsal was run.
-- **Next step:** finish the signing switch, fix exit detection, then the user's feedback points (not given yet).
-- Assumed until the user says otherwise: the emergency exit design (D22), plain stop on the wake alarm, placeholder copy, carry-over (D15).
+- **Signed with the user's Personal Team** since 2026-12-28 (D26). The first install runs out on 2027-01-04.
+- **Built after the user's feedback, not yet used for a real morning** (D27 to D30): scanning a code to stop the wake alarm, adjustable decision time with two evening reminders, stricter exit detection, and recording for 5 minutes after an exit. The simulator has no camera, so scanning itself is untested.
+- **Terror phase probably not exercised yet:** the log of the first two mornings shows no terror alarm being stopped, and no rehearsal was run.
+- **Next step:** the user installs this version, sets a code, rehearses, and uses it. Then pull the logs, check with `evict-replay` that the exit was seen on the street and how late, and tune D29.
+- **Later:** a full UI overhaul, asked for by the user but not during the MVP.
+- Assumed until the user says otherwise: the emergency exit design (D22), placeholder copy, carry-over (D15).
 
 Set up on the devbox: Swift 6.4.4 in `~/.local/share/swift/6.4.4` (signature verified).
 
@@ -26,7 +27,7 @@ xcrun devicectl device copy from --device <udid> --domain-type appDataContainer 
 
 `scripts/find-iphone.py` finds the UDID; the bundle ID is the prefix in `Local.xcconfig` plus `.app` or `.probe`. Morning logs (`morning-*.evictlog`) hold distances from home, never coordinates. Do not commit them.
 
-**Simulator check:** launching with `EVICT_REHEARSE=1` starts a rehearsal, for when nobody can tap.
+**Simulator check:** launching with `EVICT_REHEARSE=1` starts a rehearsal, and `EVICT_CODE=x` sets a wake-up code, for when nobody can tap.
 
 ## Build plan
 
@@ -39,7 +40,7 @@ xcrun devicectl device copy from --device <udid> --domain-type appDataContainer 
 - [x] iPhone paired with the Mac, Developer Mode on
 - [x] Install script (`scripts/install-app`, written on Linux, never run)
 - [x] `Local.xcconfig` on the Mac (bundle prefix and Personal Team ID)
-- [ ] The user has installed with the Personal Team and removed the old installs
+- [x] Installed with the Personal Team, old installs removed
 - [x] The probe installs and launches on the phone
 
 ### Phase 1: probe build (throwaway)

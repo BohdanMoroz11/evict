@@ -62,21 +62,36 @@ struct AlarmLayer: Layer {
         }
     }
 
+    /// Stops whatever is ringing and leaves the rest registered.
+    static func silence() {
+        for alarm in (try? AlarmManager.shared.alarms) ?? [] where alarm.state == .alerting {
+            try? AlarmManager.shared.stop(id: alarm.id)
+        }
+    }
+
     private func schedule(_ action: ScheduledAction) async throws {
         let alert = AlarmPresentation.Alert(
             title: LocalizedStringResource(stringLiteral: action.text),
             secondaryButton: AlarmButton(
-                text: action.stage == .wake ? "I'm up" : "I'm going",
-                textColor: .white, systemImageName: "figure.walk"),
+                text: buttonText(action.stage), textColor: .white,
+                systemImageName: action.stage == .scan ? "qrcode.viewfinder" : "figure.walk"),
             secondaryButtonBehavior: .custom)
         let attributes = AlarmAttributes(
             presentation: AlarmPresentation(alert: alert), metadata: EvictAlarm(),
-            tintColor: action.stage == .wake ? .orange : .red)
+            tintColor: action.stage == .terror ? .red : .orange)
         let sound: AlertConfiguration.AlertSound =
             action.sound.map { $0 == "default" ? .default : .named($0) } ?? .default
         _ = try await AlarmManager.shared.schedule(id: action.systemID, configuration: .alarm(
             schedule: .fixed(action.fireAt), attributes: attributes,
             stopIntent: AlarmStopped(), secondaryIntent: AlarmOpened(), sound: sound))
+    }
+
+    private func buttonText(_ stage: Stage) -> LocalizedStringResource {
+        switch stage {
+        case .scan: "Scan"
+        case .wake: "I'm up"
+        case .guide, .terror: "I'm going"
+        }
     }
 }
 
@@ -109,6 +124,34 @@ struct NotificationLayer: Layer {
         let pending = await center.pendingNotificationRequests().map(\.identifier)
         center.removePendingNotificationRequests(withIdentifiers: pending.filter { $0.hasPrefix(Self.prefix) })
         center.removeAllDeliveredNotifications()
+    }
+
+    private static let reminderPrefix = "reminder-"
+
+    /// Evening messages about tomorrow's plan. Replaces the ones registered before.
+    static func remind(_ reminders: [PlanReminder]) async {
+        let center = UNUserNotificationCenter.current()
+        let wanted = Set(reminders.map { reminderPrefix + $0.id })
+        let stale = await center.pendingNotificationRequests().map(\.identifier)
+            .filter { $0.hasPrefix(reminderPrefix) && !wanted.contains($0) }
+        center.removePendingNotificationRequests(withIdentifiers: stale)
+        for reminder in reminders {
+            let title = switch reminder.plan {
+            case .morning(let times):
+                "Tomorrow: alarm \(short(times.wake, reminder.day)), out by \(short(times.deadline, reminder.day))"
+            case .skip: "Tomorrow is off"
+            case nil: "Nothing is set for tomorrow"
+            }
+            let until = reminder.lockAt.formatted(date: .omitted, time: .shortened)
+            let body = reminder.minutesLeft <= 30
+                ? "Last \(reminder.minutesLeft) minutes to change it. Locked from \(until)."
+                : "You can change it until \(until)."
+            await post(id: reminderPrefix + reminder.id, title: title, body: body, at: reminder.fireAt)
+        }
+    }
+
+    private static func short(_ time: ClockTime, _ day: LocalDay) -> String {
+        time.date(on: day, calendar: .current).formatted(date: .omitted, time: .shortened)
     }
 
     /// A one-off message outside the escalation.

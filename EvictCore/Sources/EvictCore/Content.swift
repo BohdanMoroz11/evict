@@ -4,16 +4,18 @@ public struct ContentLibrary: Codable, Equatable, Sendable {
     public var wakeSounds: [String]
     public var terrorSounds: [String]
     public var wakeLines: [String]
+    public var scanLines: [String]
     public var guideLines: [String]
     public var terrorLines: [String]
 
     public init(
         wakeSounds: [String], terrorSounds: [String],
-        wakeLines: [String], guideLines: [String], terrorLines: [String]
+        wakeLines: [String], scanLines: [String], guideLines: [String], terrorLines: [String]
     ) {
         self.wakeSounds = wakeSounds
         self.terrorSounds = terrorSounds
         self.wakeLines = wakeLines
+        self.scanLines = scanLines
         self.guideLines = guideLines
         self.terrorLines = terrorLines
     }
@@ -24,6 +26,12 @@ public struct ContentLibrary: Codable, Equatable, Sendable {
         wakeSounds: ["default"],
         terrorSounds: ["default"],
         wakeLines: ["Morning. The clock is running."],
+        scanLines: [
+            "Get up and scan the code.",
+            "The code is not in your bed.",
+            "Stop buys you one minute. The code ends it.",
+            "Feet on the floor. Scan.",
+        ],
         guideLines: [
             "{minutes} min left. Shower, clothes, door.",
             "{minutes} min left. The bed is not on the list.",

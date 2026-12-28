@@ -66,15 +66,18 @@ Verified on the user's phone (iPhone 14, iOS 27.3.1, 2026-12-26). Not yet confir
 - A chain of 8 alarms a minute apart all rang after the app was force-quit. Pressing Stop on the first one relaunched the killed app in the background and ran its code.
 - A custom alarm sound is named with its extension (`siren.wav`). Without it iOS plays the default sound.
 - Under a Focus, ordinary notifications go silently to Notification Centre. Not yet tried with the app allowed in that Focus.
+- On two real mornings the app stayed alive in the background from the wake alarm to the exit (37 and 56 minutes), with no gap over a minute. The barometer kept reporting.
+- GPS inside the building can be about 50 m off while claiming about 20 m accuracy, for a few fixes in a row.
+
+Every AlarmKit alarm has a Stop button that an app cannot remove. So "scan to stop" is a chain of alarms that ends with the scan (D27).
 
 Unverified, to settle with the probe build (`probe.md`):
 
 - What happens when an alarm is left ringing: whether the sound loops, and whether the next one takes over. In the chain test every alarm was stopped within seconds.
-- Whether stopping an alarm really lets the app start its sensors in the background.
 - Whether alarms still fire after the 7-day install expires.
 - How visible ordinary notifications are under a Focus once the app is allowed in it.
-- Whether a background location session keeps the app alive for a whole morning, and whether the barometer delivers updates in that state.
-- What the sensors actually report on the route from the flat to the street.
+- What the sensors report on the street. Both recordings stop inside the building; the app now keeps recording for 5 minutes after an exit.
+- Whether scan alarms a minute apart work while the camera is open.
 
 ## Development workflow
 
