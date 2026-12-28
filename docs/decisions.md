@@ -57,3 +57,5 @@ Newest at the bottom. Each entry: what was decided, and why. Product decisions c
 **D24. A morning that was not armed before its wake time never starts.** Opening the app late must not spring an escalation on the user.
 
 **D25. Rehearsals run beside the real morning and are refused after midnight.** Otherwise a rehearsal would be a way to escape.
+
+**D26 (2026-12-28). Sign only with the user's own Personal Team.** A Mac can know several teams, and building can register the phone and app with whichever one is configured. `scripts/install-app` refuses any team that is not a free Personal Team. Never take a team ID from a certificate without checking whose it is, and never use another organisation's team, also not for paid features such as app blocking. When switching teams, use a new bundle prefix so old and new installs can sit side by side.

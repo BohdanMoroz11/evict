@@ -1,12 +1,14 @@
 # Status
 
-Last updated: 2026-12-26
+Last updated: 2026-12-28
 
 ## Where things are
 
-- **Evict, first version**: plan screen, wake alarm, guide and terror phases, exit detection, emergency exit, history, rehearsal. Compiles; launched in the simulator. Not yet run on the phone.
-- **Probe app** is on the user's phone. Results so far are in `architecture.md`.
-- **Next step:** the user installs Evict, finishes Setup, does a rehearsal in the evening, and uses it for the morning of 2026-12-27. Then pull the logs (below), check detection with `evict-replay`, and set thresholds from the real exit.
+- **Evict, first version**, was used on the mornings of 2026-12-27 and 2026-12-28. Alarms, background running (no gap over a minute), carry-over and re-arming worked.
+- **Signing is being moved to the user's Personal Team** (D26). `Local.xcconfig` on the Mac now has the Personal Team and a new bundle prefix. The user still has to install, set up the new app, then delete the old Evict and Evict Probe. AlarmKit on the free team is not yet confirmed.
+- **Exit detection fires too early.** Both mornings ended by `descentAndPosition` while the phone was still in the building (once in the moving elevator, once seconds after reaching the bottom). Indoor GPS fixes there are off by about 50 m while claiming about 20 m accuracy, so one fix beyond `streetMetres` proves nothing. Fix this next and replay both recordings against the new rule.
+- **Terror phase probably not exercised yet:** the log shows no terror alarm being stopped, and no rehearsal was run.
+- **Next step:** finish the signing switch, fix exit detection, then the user's feedback points (not given yet).
 - Assumed until the user says otherwise: the emergency exit design (D22), plain stop on the wake alarm, placeholder copy, carry-over (D15).
 
 Set up on the devbox: Swift 6.4.4 in `~/.local/share/swift/6.4.4` (signature verified).
@@ -36,7 +38,8 @@ xcrun devicectl device copy from --device <udid> --domain-type appDataContainer 
 - [x] On the Mac: Xcode 27, a signing certificate, XcodeGen via Homebrew
 - [x] iPhone paired with the Mac, Developer Mode on
 - [x] Install script (`scripts/install-app`, written on Linux, never run)
-- [x] `Local.xcconfig` on the Mac (bundle prefix and team ID)
+- [x] `Local.xcconfig` on the Mac (bundle prefix and Personal Team ID)
+- [ ] The user has installed with the Personal Team and removed the old installs
 - [x] The probe installs and launches on the phone
 
 ### Phase 1: probe build (throwaway)
@@ -54,7 +57,7 @@ xcrun devicectl device copy from --device <udid> --domain-type appDataContainer 
 ### Phase 3: MVP app
 
 - [x] Everything listed under "Where things are"
-- [ ] Works on the phone for a real morning
+- [x] Works on the phone for a real morning
 - [ ] Calibrated thresholds
 - [ ] Copy in the agreed tone
 - [ ] Weekly re-install made painless (the app warns a day before expiry; `scripts/install-app` renews)

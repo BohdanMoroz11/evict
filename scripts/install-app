@@ -7,6 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 target="${1:-Evict}"
 [ -f Local.xcconfig ] || { echo "Local.xcconfig is missing. Copy Config/Local.example.xcconfig." >&2; exit 1; }
+# Before anything talks to Apple: building can register the phone with the team.
+python3 scripts/check-team.py Local.xcconfig
 
 list=$(mktemp)
 trap 'rm -f "$list"' EXIT
