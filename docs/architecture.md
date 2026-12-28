@@ -82,8 +82,8 @@ Unverified, to settle with the probe build (`probe.md`):
 ## Development workflow
 
 - **Devbox (Linux):** editing, `EvictCore` build and tests, replaying recorded walks. Swift lives in `~/.local/share/swift/<version>`; `scripts/swift` finds it.
-- **GitHub Actions:** core tests on Linux, and compiling the app with Xcode 27 on a macOS runner, on every PR. When GitHub has no free Mac the job fails after 15 minutes without running; rerun it. This checks app code without the Mac.
-- **Mac over SSH:** generating the project, compiling the app, installing on the phone.
+- **GitHub Actions:** core tests on Linux, on every PR. It does not compile the app (D31).
+- **Mac over SSH:** generating the project and compiling the app. Compile both `Evict` and `EvictProbe` before opening or updating a PR that touches app code.
 - **Phone:** all real behaviour. Alarms, sensors and background execution cannot be trusted in the simulator.
 - **Weekly re-install:** free-account installs expire after 7 days. A script on the Mac re-signs and re-installs; the app warns before expiry.
 

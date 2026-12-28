@@ -14,7 +14,9 @@ Last updated: 2026-12-28
 
 Set up on the devbox: Swift 6.4.4 in `~/.local/share/swift/6.4.4` (signature verified).
 
-The Mac: reached over Tailscale with the devbox key `~/.ssh/evict_mac`, as the user's own macOS account (host and user are not written here because the repo is public; ask the user or look at `tailscale status`). Xcode 27.2, Homebrew and XcodeGen are installed, and the repo is cloned in `~/projects/evict`. Non-interactive SSH shells need `export PATH=/opt/homebrew/bin:$PATH`.
+The Mac: reached over Tailscale with the devbox key `~/.ssh/evict_mac`, as the user's own macOS account (host and user are not written here because the repo is public; ask the user or look at `tailscale status`). Xcode 27.3, Homebrew and XcodeGen are installed, and the repo is cloned in `~/projects/evict`. Non-interactive SSH shells need `export PATH=/opt/homebrew/bin:$PATH`.
+
+**After every Xcode update** the user has to finish its setup: open Xcode once, or run `sudo xcodebuild -runFirstLaunch` in Terminal. Until then compiling works, but `devicectl` stops with "Authorisation is required to install the packages". This was still pending for 27.3 on 2026-12-28; `xcodebuild -checkFirstLaunchStatus` exits 0 once it is done.
 
 **Signing fails over SSH** (`errSecInternalComponent`): the login keychain is locked for remote sessions. Compile over SSH; signed installs have to be started by the user in Terminal on the Mac with `scripts/install-app`. Never ask for their keychain password.
 
